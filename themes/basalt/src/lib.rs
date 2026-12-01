@@ -85,8 +85,8 @@ impl Tokens {
             panel: hex("#0a0a0c"),
             float: hex("#161618"),
             text,
-            muted: hex("#7f7f87"),
-            dim: hex("#4a4a50"),
+            muted: hex("#a6a6ae"),
+            dim: hex("#8a8a93"),
             line: hex("#1c1c21"),
             hair: text.alpha(0.09),
             tint: text.alpha(0.08),
@@ -111,8 +111,8 @@ impl Tokens {
             panel: hex("#ffffff"),
             float: hex("#ffffff"),
             text,
-            muted: hex("#62626b"),
-            dim: hex("#a1a1aa"),
+            muted: hex("#52525a"),
+            dim: hex("#71717a"),
             line: hex("#e4e4e7"),
             hair: text.alpha(0.12),
             tint: text.alpha(0.06),
@@ -299,6 +299,7 @@ mod tests {
         for t in [Tokens::dark(), Tokens::light()] {
             assert!(contrast(t.text, t.panel) >= 7.0, "text on panel");
             assert!(contrast(t.muted, t.panel) >= 4.5, "muted on panel");
+            assert!(contrast(t.dim, t.panel) >= 4.5, "dim on panel");
             assert!(contrast(t.solid_fg, t.solid) >= 7.0, "primary button");
         }
     }
