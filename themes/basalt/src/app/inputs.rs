@@ -626,7 +626,9 @@ pub fn file_field<S: 'static>(chosen: Option<&str>, placeholder: &str, on_choose
     let name = match chosen {
         Some(n) => text(n).font(UI).color(s.text),
         None => text(placeholder).font(UI).color(s.dim),
-    };
+    }
+    .truncate()
+    .min_w(0.0);
     field_box(row().w_full().h(h()).pl(d(10.0)).pr(4.0).gap(8.0).items_center()).child(icon(&crate::icons::oc::FILE_DOCUMENT, 13.0).color(s.muted)).child(name.grow(1.0)).child(browse)
 }
 
