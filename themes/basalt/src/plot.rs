@@ -2,7 +2,7 @@
 //! pan, legend, linear or log scale, a highlighted window and a cursor), a scatter plot, a heat
 //! map, a sparkline and a histogram. All drawn as vector shapes.
 
-use rune::{Color, Cursor, Drag, El, Shape, Tx, WheelEvent, col, el, row, text};
+use rune::{Color, Cursor, Drag, El, PointerEvent, Shape, Tx, WheelEvent, col, el, row, text};
 
 use crate::app::{TINY, d};
 use crate::tokens;
@@ -75,6 +75,11 @@ pub fn nice_ticks(lo: f32, hi: f32, n: usize) -> Vec<f32> {
 }
 
 /// `1200` → `1.2k`, `0.5` → `0.5`, no trailing zeros.
+/// A value for a tooltip: whole when it is large, two decimals when it is small.
+fn fmt_val(v: f32) -> String {
+    if v.abs() >= 100.0 || v.fract().abs() < 1e-4 { format!("{v:.0}") } else { format!("{v:.2}") }
+}
+
 pub fn fmt_tick(v: f32) -> String {
     let a = v.abs();
     let (x, suffix) = if a >= 1.0e6 { (v / 1.0e6, "M") } else if a >= 1.0e4 { (v / 1.0e3, "k") } else { (v, "") };
@@ -203,14 +208,41 @@ impl<'a> Plot<'a> {
                 shape = shape.stroke(pts, sr.width, sr.color);
             }
         }
+        // The cursor snaps to the nearest sample: a line there, a dot on each series, and what
+        // those values are.
+        let mut tip: Option<(f32, Vec<(Color, String)>, f32)> = None;
         if let Some(c) = state.cursor {
-            let x = (c - x0) / span * pw;
-            if (0.0..=pw).contains(&x) {
+            let mut rows = Vec::new();
+            let mut line_x = None;
+            let mut at = dom0;
+            for sr in &self.series {
+                let n = sr.values.len();
+                if n == 0 {
+                    continue;
+                }
+                let i = ((c * (n - 1) as f32).round() as usize).min(n - 1);
+                let frac = i as f32 / (n - 1).max(1) as f32;
+                let x = (frac - x0) / span * pw;
+                if !(0.0..=pw).contains(&x) {
+                    continue;
+                }
+                if line_x.is_none() {
+                    line_x = Some(x);
+                    at = dom0 + frac * (dom1 - dom0);
+                }
+                let v = sr.values[i];
+                let y = ypos(v);
+                shape = shape.fill(vec![[x - 3.0, y - 3.0], [x + 3.0, y - 3.0], [x + 3.0, y + 3.0], [x - 3.0, y + 3.0]], sr.color);
+                rows.push((sr.color, fmt_val(v)));
+            }
+            if let Some(x) = line_x {
                 shape = shape.stroke(vec![[x, 0.0], [x, ph]], 1.0, s.text.alpha(0.7));
+                tip = Some((x, rows, at));
             }
         }
 
         let (t1, t2, t3, t4) = (to.clone(), to.clone(), to.clone(), to.clone());
+        let (t5, t6) = (to.clone(), to.clone());
         let area = el()
             .key("plot-area")
             .size(pw, ph)
@@ -232,7 +264,29 @@ impl<'a> Plot<'a> {
                 }
                 true
             })
-            .on_double_press(move |st: &mut S| t3(st).reset());
+            .on_double_press(move |st: &mut S| t3(st).reset())
+            .on_pointer_move_local(move |st: &mut S, p: PointerEvent, _: &mut Tx| {
+                let c = t5(st);
+                c.cursor = Some(c.x0 + (p.x / pw.max(1.0)).clamp(0.0, 1.0) * c.span());
+            })
+            .on_hover_change(move |st: &mut S, over: bool, _: &mut Tx| {
+                if !over {
+                    t6(st).cursor = None;
+                }
+            });
+        let area = match tip {
+            Some((x, rows, at)) => {
+                let x_name = self.x_label;
+                let w = 110.0;
+                let left = if x + 12.0 + w > pw { (x - 12.0 - w).max(0.0) } else { x + 12.0 };
+                let mut b = col().w(w).padding(8.0).gap(3.0).radius(6.0).fill(s.panel).border(1.0, s.line).absolute(left, 6.0).child(text(format!("{} {}", if x_name.is_empty() { "x" } else { x_name }, fmt_val(at))).font(TINY).color(s.dim));
+                for (color, line) in rows {
+                    b = b.child(row().gap(6.0).items_center().child(el().size(8.0, 8.0).radius(2.0).fill(color)).child(text(line).font(TINY).color(s.text)));
+                }
+                area.child(b)
+            }
+            None => area,
+        };
 
         let mut ylabels = el().size(gutter, ph);
         for t in &yticks {
