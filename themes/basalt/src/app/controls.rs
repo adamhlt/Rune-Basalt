@@ -331,9 +331,9 @@ pub fn radio<S: 'static>(options: &[&str], selected: usize, on_pick: impl Fn(&mu
     c
 }
 
-/// Caps caption text in `CAPTION` style, for callers that want it inline.
+/// Caption text in `CAPTION` style, for callers that want it inline.
 pub fn caption_text(label: &str) -> El {
-    text(label.to_uppercase()).font(CAPTION).color(tokens().dim)
+    text(label).font(CAPTION).color(tokens().dim)
 }
 
 #[cfg(test)]

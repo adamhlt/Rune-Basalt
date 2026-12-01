@@ -44,8 +44,8 @@ pub const UI: TextStyle = TextStyle::new(12.5, 400.0).family(MONO).lh(18.0);
 pub const UI_STRONG: TextStyle = TextStyle::new(12.5, 500.0).family(MONO).lh(18.0);
 /// Small print, keycaps, counts.
 pub const TINY: TextStyle = TextStyle::new(11.0, 400.0).family(MONO).lh(14.0);
-/// Section captions: mono 10.5, tracked caps.
-pub const CAPTION: TextStyle = TextStyle::new(10.5, 500.0).family(MONO).lh(14.0).tracking(1.0);
+/// Section captions: grotesk 11.5, in the case they are written in.
+pub const CAPTION: TextStyle = TextStyle::new(11.5, 500.0).family(SANS).lh(14.0);
 /// Pane titles: grotesk 14.
 pub const TITLE: TextStyle = TextStyle::new(14.0, 500.0).family(SANS).lh(18.0);
 /// Big numbers in readouts: grotesk 22.
@@ -147,9 +147,9 @@ pub fn floating(e: El) -> El {
     e.fill(s.float).border(1.0, s.hair).radius(12.0).box_shadow(shadow())
 }
 
-/// Caps caption over a group.
+/// Caption over a group.
 pub fn caption(label: &str) -> El {
-    text(label.to_uppercase()).font(CAPTION).color(tokens().dim)
+    text(label).font(CAPTION).color(tokens().dim)
 }
 
 /// Severity / state of a badge, dot, toast or log line.
