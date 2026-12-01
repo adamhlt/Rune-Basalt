@@ -148,7 +148,9 @@ impl<'a> Table<'a> {
         let width_of = |i: usize| state.widths.get(i).copied().unwrap_or(self.columns[i].width);
         let cell_box = |i: usize| {
             let c = &self.columns[i];
-            let r = row().h_full().px(12.0).items_center();
+            // more room at the table's two edges, so the first and last columns do not touch them
+            let last = i + 1 == self.columns.len();
+            let r = row().h_full().pl(if i == 0 && !self.checkboxes { 24.0 } else { 12.0 }).pr(if last { 24.0 } else { 12.0 }).items_center();
             let r = if width_of(i) > 0.0 { r.w(width_of(i)) } else { r.grow(1.0).min_w(60.0) };
             if c.right { r.justify_end() } else { r }
         };
