@@ -61,15 +61,20 @@ pub fn nice_ticks(lo: f32, hi: f32, n: usize) -> Vec<f32> {
     if hi.partial_cmp(&lo) != Some(std::cmp::Ordering::Greater) || n == 0 {
         return vec![lo];
     }
-    let raw = (hi - lo) / n as f32;
-    let mag = 10f32.powf(raw.log10().floor());
+    // in f64, and by index: with large values (a counter at 3e9) a step under the f32 spacing
+    // would never advance `v += step` and the loop would never end
+    let (lo64, hi64) = (lo as f64, hi as f64);
+    let raw = (hi64 - lo64) / n as f64;
+    let mag = 10f64.powf(raw.log10().floor());
     let step = [1.0, 2.0, 5.0, 10.0].into_iter().map(|m| m * mag).find(|s| *s >= raw).unwrap_or(10.0 * mag);
-    let first = (lo / step).ceil() * step;
+    let first = (lo64 / step).ceil();
     let mut out = Vec::new();
-    let mut v = first;
-    while v <= hi + step * 1e-3 {
-        out.push(if v.abs() < step * 1e-4 { 0.0 } else { v });
-        v += step;
+    for k in 0..=(4 * n + 4) {
+        let v = (first + k as f64) * step;
+        if v > hi64 + step * 1e-3 {
+            break;
+        }
+        out.push(if v.abs() < step * 1e-4 { 0.0 } else { v as f32 });
     }
     out
 }
@@ -414,6 +419,14 @@ mod tests {
         // A bug before: the x labels were fixed at 0–1000 whatever was shown.
         let t = nice_ticks(2000.0, 2100.0, 5);
         assert!(t.first().is_some_and(|v| *v >= 2000.0) && t.last().is_some_and(|v| *v <= 2100.0), "{t:?}");
+    }
+
+    #[test]
+    fn ticks_end_on_large_narrow_ranges() {
+        // A bug before: at 3e9 a step of 100 is under the f32 spacing (256), `v += step` never
+        // moved and the loop filled memory until the app hung.
+        let t = nice_ticks(3.0e9, 3.0e9 + 256.0, 4);
+        assert!(!t.is_empty() && t.len() <= 20, "{} ticks", t.len());
     }
 
     #[test]
